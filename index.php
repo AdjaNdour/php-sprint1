@@ -181,14 +181,18 @@ function validationDepot(array $wallets, array $newDepot):array {
     $newDepot['indexClient']=$index;
     return $newDepot;
 }
-function validationRetrait(array $wallets, array $newRetrait):array {
+function validationRetrait(array $wallets, array $newRetrait):?array {
     do {
         $index = rechercheTelephone($wallets, $newRetrait['telephone']);
         if ($index == -1) {
             affichage("numero non existant veiller ressaire \n");
             $newRetrait['telephone']=resaisir('telephone'); 
         }
-    } while ($index == -1);   
+    } while ($index == -1);
+    if ($wallets[$index]['solde'] == 0) {
+        affichage("votre solde est nul, vous ne pouvez pas faire de retrait merci.\n");
+        return null;
+    }
     do {
         if ($newRetrait['montant'] <= 0 || $newRetrait['montant'] > $wallets[$index]['solde']) {
             affichage("Le montant doit être strictement positif et inférieur ou égal au solde ". $wallets[$index]['solde'].".\n");
@@ -246,6 +250,9 @@ do {
         case 3:
             $newRetrait = saisieDepotOuRetrait();
             $newRetraitAvecIndex = validationRetrait($wallets,$newRetrait);
+            if (!$newRetraitAvecIndex) {
+                break;
+            };
             $newTrans = saisieTransaction($newRetraitAvecIndex);
             gererSolde($wallets, $newTrans['indexClient'], $newTrans['montant'],false);
             $newTrans['montant'] *= -1;
